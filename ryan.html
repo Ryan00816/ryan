@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event countdown timer</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#1d4ed8;
+    color:#222;
+    padding:30px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:5px;
+}
+
+.subtitle{
+    text-align:center;
+    margin-bottom:30px;
+    color:#666;
+}
+
+.cards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:16px;
+}
+
+.card{
+    background:white;
+    border:1px solid #e5e7eb;
+    border-radius:12px;
+    padding:18px;
+    transition:all .25s ease;
+    position:relative;
+    overflow:hidden;
+}
+
+.card:hover{
+    transform:translateY(-6px);
+    box-shadow:0 12px 30px rgba(0,0,0,.12);
+    border-color:#2563eb;
+}
+
+.card::before{
+    content:"";
+    position:absolute;
+    top:0;
+    left:0;
+    height:3px;
+    width:0;
+    background:#2563eb;
+    transition:.3s;
+}
+
+.card:hover::before{
+    width:100%;
+}
+
+.card h3{
+    margin-bottom:8px;
+}
+
+.date{
+    color:#666;
+    margin-bottom:12px;
+    font-size:14px;
+}
+
+.countdown{
+    background:#f8fafc;
+    padding:10px;
+    border-radius:8px;
+    font-weight:600;
+    margin-bottom:12px;
+}
+
+.card:hover .countdown{
+    background:#eff6ff;
+}
+
+.remove-btn{
+    width:100%;
+    padding:10px;
+    border:none;
+    border-radius:8px;
+    background:#dc2626;
+    color:white;
+    cursor:pointer;
+}
+
+.remove-btn:hover{
+    background:#b91c1c;
+}
+
+.form-card{
+    margin-top:30px;
+    background:#fff;
+    border:1px solid #e5e7eb;
+    border-radius:12px;
+    padding:20px;
+}
+
+.form-group{
+    margin-bottom:15px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+}
+
+input{
+    padding:12px;
+    border:2px solid #d1d5db;
+    border-radius:10px;
+    font-size:15px;
+}
+
+input:focus{
+    outline:none;
+    border-color:#2563eb;
+    box-shadow:0 0 0 3px rgba(37,99,235,.15);
+}
+
+.add-btn{
+    background:#2563eb;
+    color:white;
+    border:none;
+    padding:12px;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+.add-btn:hover{
+    background:#1d4ed8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Holiday Calendar</h1>
+<p class="subtitle">Track upcoming exclusive events</p>
+
+<div class="cards" id="eventsContainer"></div>
+
+<div class="form-card">
+
+    <div class="form-group">
+        <label>Event Name</label>
+        <input type="text" id="eventName" placeholder="e.g. Christmas">
+    </div>
+
+    <div class="form-group">
+        <label>Event Date</label>
+        <input type="date" id="eventDate">
+    </div>
+
+    <button class="add-btn" onclick="addEvent()">
+        Add Event
+    </button>
+
+</div>
+
+</div>
+<footer>
+    @ Exclusive events
+</footer>
+<style>
+footer{
+    text-align: center;
+}
+</style>
+
+<script>
+
+const defaultEvents = [
+    { name:"Christmas", date:"2026-12-25" },
+    { name:"Boxing Day", date:"2026-12-26" },
+    { name:"New Year's Day", date:"2027-01-01" },
+    { name:"Valentine's Day", date:"2027-02-14" },
+    { name:"Good Friday", date:"2027-03-26" },
+    { name:"Easter Sunday", date:"2027-03-28" },
+    { name:"Easter Monday", date:"2027-03-29" },
+    { name:"New Year's Eve", date:"2026-12-31" }
+];
+
+function getEvents(){
+    let data = localStorage.getItem("events");
+    if(data) return JSON.parse(data);
+    localStorage.setItem("events", JSON.stringify(defaultEvents));
+    return defaultEvents;
+}
+
+function saveEvents(events){
+    localStorage.setItem("events", JSON.stringify(events));
+}
+
+function render(){
+    const container = document.getElementById("eventsContainer");
+    container.innerHTML = "";
+
+    getEvents().forEach((e, i)=>{
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.date = e.date;
+
+        card.innerHTML = `
+            <h3>${e.name}</h3>
+            <div class="date">${new Date(e.date).toDateString()}</div>
+            <div class="countdown" id="cd-${i}"></div>
+            <button class="remove-btn" onclick="removeEvent(${i})">
+                Remove
+            </button>
+        `;
+
+        container.appendChild(card);
+    });
+}
+
+function updateCountdown(){
+    const events = getEvents();
+
+    events.forEach((e, i)=>{
+        const el = document.getElementById("cd-" + i);
+        if(!el) return;
+
+        const target = new Date(e.date);
+        const now = new Date();
+        const diff = target - now;
+
+        if(diff <= 0){
+            el.innerHTML = "Event Started";
+            return;
+        }
+
+        const d = Math.floor(diff / (1000*60*60*24));
+        const h = Math.floor((diff / (1000*60*60)) % 24);
+        const m = Math.floor((diff / (1000*60)) % 60);
+        const s = Math.floor((diff / 1000) % 60);
+
+        el.innerHTML = `${d}d ${h}h ${m}m ${s}s`;
+    });
+}
+
+function addEvent(){
+    const name = document.getElementById("eventName").value.trim();
+    const date = document.getElementById("eventDate").value;
+
+    if(!name || !date){
+        alert("Fill all fields");
+        return;
+    }
+
+    const events = getEvents();
+    events.push({ name, date });
+
+    saveEvents(events);
+    render();
+}
+
+function removeEvent(index){
+    const events = getEvents();
+    events.splice(index,1);
+    saveEvents(events);
+    render();
+}
+
+render();
+setInterval(updateCountdown, 1000);
+
+</script>
+
+</body>
+</html>
